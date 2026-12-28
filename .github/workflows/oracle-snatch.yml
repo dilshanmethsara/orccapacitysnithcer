@@ -5,7 +5,7 @@ name: oracle-snatch
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 concurrency:
@@ -53,7 +53,7 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          python snatch.py --minutes 10 2>&1 | tee snatch.log
+          python deploy/oracle/vm-snatcher/snatch.py --minutes 10 2>&1 | tee snatch.log
           {
             echo "## Oracle snatcher log"
             echo '```'
