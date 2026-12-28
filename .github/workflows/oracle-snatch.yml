@@ -51,4 +51,12 @@ jobs:
 
       - name: Try to create the free VM
         continue-on-error: true
-        run: python snatch.py --minutes 10
+        run: |
+          set +e
+          python snatch.py --minutes 10 2>&1 | tee snatch.log
+          {
+            echo "## Oracle snatcher log"
+            echo '```'
+            cat snatch.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
