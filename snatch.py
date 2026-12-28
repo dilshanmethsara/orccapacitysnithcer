@@ -30,7 +30,7 @@ SHAPES = [
     ("VM.Standard.E2.1.Micro", None, None, False),
 ]
 
-RETRY_SECONDS = 120
+RETRY_SECONDS = 60
 
 
 def log(msg: str) -> None:
@@ -152,6 +152,12 @@ def main() -> int:
     parser.add_argument(
         "--once", action="store_true", help="try one round, then stop"
     )
+    parser.add_argument(
+        "--minutes",
+        type=float,
+        default=0,
+        help="keep trying for this many minutes, then stop (0 = forever)",
+    )
     args = parser.parse_args()
 
     if not os.path.isfile(args.pubkey):
@@ -183,6 +189,7 @@ def main() -> int:
 
     image_cache: dict = {}
     attempt = 0
+    started = time.monotonic()
     while True:
         attempt += 1
         for shape, ocpus, memory_gb, needs_shape_config in SHAPES:
@@ -237,6 +244,9 @@ def main() -> int:
 
         if args.once:
             log("one round done, no capacity. Run again without --once to keep trying.")
+            return 1
+        if args.minutes and time.monotonic() - started >= args.minutes * 60:
+            log(f"{args.minutes:g} minutes used, still no capacity. Next run tries again.")
             return 1
         time.sleep(RETRY_SECONDS)
 

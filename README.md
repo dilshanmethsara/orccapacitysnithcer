@@ -95,8 +95,9 @@ public IP: 129.150.1.2
 
 ## Run it on GitHub Actions (runs without your PC)
 
-The workflow `.github/workflows/oracle-snatch.yml` runs the script every
-15 minutes. It stops by itself once an instance named `lankaedu-api` exists.
+The workflow `.github/workflows/oracle-snatch.yml` starts the script every
+15 minutes. Each run keeps trying for 10 minutes, about one try a minute.
+It stops by itself once an instance named `lankaedu-api` exists.
 
 Add these **repository secrets**: on GitHub open the repo → **Settings** →
 **Secrets and variables** → **Actions** → **New repository secret**.
@@ -127,6 +128,7 @@ To stop it: repo → **Actions** → **oracle-snatch** → the three dots →
 | `--pubkey` | `~/.ssh/lankaedu_oracle.pub` | SSH public key file |
 | `--config` | `~/.oci/config` | OCI config file |
 | `--once` | off | one round only, then stop |
+| `--minutes` | `0` | keep trying this many minutes (`0` = forever) |
 
 ## Notes
 

@@ -15,7 +15,7 @@ concurrency:
 jobs:
   snatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
 
@@ -51,4 +51,4 @@ jobs:
 
       - name: Try to create the free VM
         continue-on-error: true
-        run: python snatch.py --once
+        run: python snatch.py --minutes 10
