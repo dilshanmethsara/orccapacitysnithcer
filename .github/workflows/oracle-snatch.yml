@@ -1,0 +1,54 @@
+name: oracle-snatch
+
+# Asks Oracle Cloud for a free VM every 15 minutes.
+# Stops by itself when an instance named lankaedu-api exists.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: oracle-snatch
+  cancel-in-progress: false
+
+jobs:
+  snatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the OCI library
+        run: python -m pip install --quiet oci
+
+      - name: Write the OCI config from secrets
+        env:
+          OCI_USER: ${{ secrets.OCI_USER }}
+          OCI_FINGERPRINT: ${{ secrets.OCI_FINGERPRINT }}
+          OCI_TENANCY: ${{ secrets.OCI_TENANCY }}
+          OCI_REGION: ${{ secrets.OCI_REGION }}
+          OCI_KEY: ${{ secrets.OCI_KEY }}
+          OCI_SSH_PUBKEY: ${{ secrets.OCI_SSH_PUBKEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.oci" "$HOME/.ssh"
+          printf '%s\n' "$OCI_KEY" > "$HOME/.oci/oci_api_key.pem"
+          chmod 600 "$HOME/.oci/oci_api_key.pem"
+          printf '%s\n' "$OCI_SSH_PUBKEY" > "$HOME/.ssh/lankaedu_oracle.pub"
+          {
+            echo "[DEFAULT]"
+            echo "user=$OCI_USER"
+            echo "fingerprint=$OCI_FINGERPRINT"
+            echo "tenancy=$OCI_TENANCY"
+            echo "region=${OCI_REGION:-ap-mumbai-1}"
+            echo "key_file=$HOME/.oci/oci_api_key.pem"
+          } > "$HOME/.oci/config"
+
+      - name: Try to create the free VM
+        continue-on-error: true
+        run: python snatch.py --once
