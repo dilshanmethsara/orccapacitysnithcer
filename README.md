@@ -133,8 +133,8 @@ To stop it: repo → **Actions** → **oracle-snatch** → the three dots →
 ## Notes
 
 - The Arm image is chosen automatically (aarch64 Ubuntu 24.04).
-- One round is 3 launch calls, then a 25 to 35 second pause. That is about
-  2,400 rounds and 7,200 Oracle requests a day. If Oracle answers 429 (too
+- One round is 3 launch calls, then a 12 to 18 second pause. That is about
+  4,000 rounds and 12,000 Oracle requests a day. If Oracle answers 429 (too
   many requests), the script waits twice as long for that one pause.
 - If Oracle says `LimitExceeded`, you already have an instance using the free
   allowance. Stop and check **Compute → Instances**.

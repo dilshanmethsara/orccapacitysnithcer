@@ -31,9 +31,9 @@ SHAPES = [
     ("VM.Standard.E2.1.Micro", None, None, False),
 ]
 
-RETRY_SECONDS = 30
+RETRY_SECONDS = 15
 # Wait a little more or less each round, so tries do not always land on the same second.
-JITTER_SECONDS = 5
+JITTER_SECONDS = 3
 
 
 def log(msg: str) -> None:
