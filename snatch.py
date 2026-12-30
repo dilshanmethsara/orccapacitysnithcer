@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import random
 import sys
 import time
 
@@ -30,7 +31,9 @@ SHAPES = [
     ("VM.Standard.E2.1.Micro", None, None, False),
 ]
 
-RETRY_SECONDS = 120
+RETRY_SECONDS = 30
+# Wait a little more or less each round, so tries do not always land on the same second.
+JITTER_SECONDS = 5
 
 
 def log(msg: str) -> None:
@@ -185,13 +188,16 @@ def main() -> int:
     log(f"region:   {config['region']}")
     log(f"AD:       {availability_domain}")
     log(f"subnet:   {subnet.display_name}")
-    log(f"retry:    every {RETRY_SECONDS}s (Ctrl+C stops)")
+    low = RETRY_SECONDS - JITTER_SECONDS
+    high = RETRY_SECONDS + JITTER_SECONDS
+    log(f"retry:    every {low} to {high}s (Ctrl+C stops)")
 
     image_cache: dict = {}
     attempt = 0
     started = time.monotonic()
     while True:
         attempt += 1
+        rate_limited = False
         for shape, ocpus, memory_gb, needs_shape_config in SHAPES:
             size = (
                 f"{ocpus:g} OCPU / {memory_gb:g} GB"
@@ -213,6 +219,10 @@ def main() -> int:
                     image_cache,
                 )
             except oci.exceptions.ServiceError as exc:
+                if exc.status == 429:
+                    rate_limited = True
+                    log(f"round {attempt}: {shape} {size}: too many requests (429), wait more")
+                    continue
                 if is_capacity_error(exc):
                     log(f"round {attempt}: {shape} {size}: no capacity")
                     continue
@@ -248,7 +258,10 @@ def main() -> int:
         if args.minutes and time.monotonic() - started >= args.minutes * 60:
             log(f"{args.minutes:g} minutes used, still no capacity. Next run tries again.")
             return 1
-        time.sleep(RETRY_SECONDS)
+        wait = RETRY_SECONDS + random.randint(-JITTER_SECONDS, JITTER_SECONDS)
+        if rate_limited:
+            wait *= 2
+        time.sleep(wait)
 
 
 if __name__ == "__main__":
