@@ -133,8 +133,9 @@ To stop it: repo → **Actions** → **oracle-snatch** → the three dots →
 ## Notes
 
 - The Arm image is chosen automatically (aarch64 Ubuntu 24.04).
-- A failed launch call takes about 60 to 100 seconds. One round is roughly
-  3 calls and 2 minutes of waiting, well under the API rate limit.
+- One round is 3 launch calls, then a 120 second pause. The total is about
+  2 minutes. That is about 2,160 Oracle requests a day, well under the
+  API rate limit.
 - If Oracle says `LimitExceeded`, you already have an instance using the free
   allowance. Stop and check **Compute → Instances**.
 - Keep an eye on the amount: Always Free resources stay free. Do not raise
