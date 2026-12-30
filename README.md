@@ -1,7 +1,7 @@
 # Free VM snatcher (Oracle Cloud)
 
 The free shapes are often full. The console closes its "Create instance" form.
-This script asks Oracle for the free VM every 2 minutes until capacity opens.
+This script asks Oracle for the free VM every 60 seconds until capacity opens.
 
 It runs **on your own PC**. There is no server to rent and nothing to install
 on Oracle.
@@ -133,10 +133,8 @@ To stop it: repo → **Actions** → **oracle-snatch** → the three dots →
 ## Notes
 
 - The Arm image is chosen automatically (aarch64 Ubuntu 24.04).
-- One round is 3 launch calls, then a 12 to 18 second pause. If Oracle
-  answers 429 (too many requests), the script backs off: 60s, then 120s,
-  240s, 480s, up to 600s between rounds. It goes back to 15s as soon as
-  Oracle gives a normal answer.
+- A failed launch call takes about 60 to 100 seconds. One round is roughly
+  3 calls and 2 minutes of waiting, well under the API rate limit.
 - If Oracle says `LimitExceeded`, you already have an instance using the free
   allowance. Stop and check **Compute → Instances**.
 - Keep an eye on the amount: Always Free resources stay free. Do not raise
