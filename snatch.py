@@ -34,6 +34,9 @@ SHAPES = [
 RETRY_SECONDS = 15
 # Wait a little more or less each round, so tries do not always land on the same second.
 JITTER_SECONDS = 3
+# On 429 (too many requests) wait this long, then double each round, up to the max.
+RATE_LIMIT_MIN_SECONDS = 60
+RATE_LIMIT_MAX_SECONDS = 600
 
 
 def log(msg: str) -> None:
@@ -195,9 +198,11 @@ def main() -> int:
     image_cache: dict = {}
     attempt = 0
     started = time.monotonic()
+    rate_limit_wait = 0
     while True:
         attempt += 1
         rate_limited = False
+        got_answer = False
         for shape, ocpus, memory_gb, needs_shape_config in SHAPES:
             size = (
                 f"{ocpus:g} OCPU / {memory_gb:g} GB"
@@ -224,6 +229,7 @@ def main() -> int:
                     log(f"round {attempt}: {shape} {size}: too many requests (429), wait more")
                     continue
                 if is_capacity_error(exc):
+                    got_answer = True
                     log(f"round {attempt}: {shape} {size}: no capacity")
                     continue
                 log(f"round {attempt}: {shape} {size}: {exc.code}: {exc.message}")
@@ -258,9 +264,17 @@ def main() -> int:
         if args.minutes and time.monotonic() - started >= args.minutes * 60:
             log(f"{args.minutes:g} minutes used, still no capacity. Next run tries again.")
             return 1
-        wait = RETRY_SECONDS + random.randint(-JITTER_SECONDS, JITTER_SECONDS)
+        if got_answer:
+            rate_limit_wait = 0
         if rate_limited:
-            wait *= 2
+            if rate_limit_wait == 0:
+                rate_limit_wait = RATE_LIMIT_MIN_SECONDS
+            else:
+                rate_limit_wait = min(rate_limit_wait * 2, RATE_LIMIT_MAX_SECONDS)
+            wait = rate_limit_wait + random.randint(0, JITTER_SECONDS)
+            log(f"Oracle says too many requests. Wait {wait}s, then try again.")
+        else:
+            wait = RETRY_SECONDS + random.randint(-JITTER_SECONDS, JITTER_SECONDS)
         time.sleep(wait)
 
 
