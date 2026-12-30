@@ -30,7 +30,7 @@ SHAPES = [
     ("VM.Standard.E2.1.Micro", None, None, False),
 ]
 
-RETRY_SECONDS = 60
+RETRY_SECONDS = 25
 
 
 def log(msg: str) -> None:

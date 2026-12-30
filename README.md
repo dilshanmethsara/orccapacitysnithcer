@@ -1,7 +1,7 @@
 # Free VM snatcher (Oracle Cloud)
 
 The free shapes are often full. The console closes its "Create instance" form.
-This script asks Oracle for the free VM every 60 seconds until capacity opens.
+This script asks Oracle for the free VM every 25 seconds until capacity opens.
 
 It runs **on your own PC**. There is no server to rent and nothing to install
 on Oracle.
