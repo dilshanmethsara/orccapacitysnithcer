@@ -2,6 +2,8 @@
 
 The free shapes are often full. The console closes its "Create instance" form.
 This script asks Oracle for the free VM every 25 seconds until capacity opens.
+If Oracle says too many requests (429), the script prints it and cools down:
+60 s, then 120 s, and so on up to 600 s. A normal answer resets the wait to 25 s.
 
 It runs **on your own PC**. There is no server to rent and nothing to install
 on Oracle.

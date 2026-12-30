@@ -31,6 +31,9 @@ SHAPES = [
 ]
 
 RETRY_SECONDS = 25
+# On 429 (too many requests) cool down: 60s, then double each time, up to 600s.
+RATE_LIMIT_MIN_SECONDS = 60
+RATE_LIMIT_MAX_SECONDS = 600
 
 
 def log(msg: str) -> None:
@@ -190,8 +193,11 @@ def main() -> int:
     image_cache: dict = {}
     attempt = 0
     started = time.monotonic()
+    cooldown = 0
     while True:
         attempt += 1
+        rate_limited = False
+        got_answer = False
         for shape, ocpus, memory_gb, needs_shape_config in SHAPES:
             size = (
                 f"{ocpus:g} OCPU / {memory_gb:g} GB"
@@ -213,7 +219,12 @@ def main() -> int:
                     image_cache,
                 )
             except oci.exceptions.ServiceError as exc:
+                if exc.status == 429:
+                    rate_limited = True
+                    log(f"round {attempt}: {shape} {size}: too many requests (429)")
+                    continue
                 if is_capacity_error(exc):
+                    got_answer = True
                     log(f"round {attempt}: {shape} {size}: no capacity")
                     continue
                 log(f"round {attempt}: {shape} {size}: {exc.code}: {exc.message}")
@@ -248,7 +259,17 @@ def main() -> int:
         if args.minutes and time.monotonic() - started >= args.minutes * 60:
             log(f"{args.minutes:g} minutes used, still no capacity. Next run tries again.")
             return 1
-        time.sleep(RETRY_SECONDS)
+        if got_answer:
+            cooldown = 0
+        if rate_limited:
+            if cooldown == 0:
+                cooldown = RATE_LIMIT_MIN_SECONDS
+            else:
+                cooldown = min(cooldown * 2, RATE_LIMIT_MAX_SECONDS)
+            log(f"Oracle says too many requests (429). Cool down for {cooldown}s, then try again.")
+            time.sleep(cooldown)
+        else:
+            time.sleep(RETRY_SECONDS)
 
 
 if __name__ == "__main__":
